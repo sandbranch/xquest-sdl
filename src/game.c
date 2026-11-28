@@ -256,10 +256,10 @@ void game_tick(GameState *g, const Assets *a, int inp_dx, int inp_dy, bool brake
     s->xbr = s->x + s->w - 1;
     s->ybr = s->y + s->h - 1;
 
-    /* Wimp difficulty or shield active → bounce off walls.
-       All other difficulties → wall contact destroys the ship
-       (matches Pascal CheckWallCollisions: DiffLevel > 1 → ShipDestroyed). */
-    bool wall_bounce = (g->diff_level == 0) || (g->powerup_timer[PU_SHIELD] > 0);
+    /* Wimp and Timid, or a shield, bounce off the walls; from Average up
+       wall contact destroys the ship (CheckWallCollisions in xquest.pas:
+       ShipDestroyed only when DiffLevel>1). */
+    bool wall_bounce = (g->diff_level <= 1) || (g->powerup_timer[PU_SHIELD] > 0);
 
     /* Each wall only bites where actual ship pixels reach it. The bounding
        box crossing is just the cheap pre-check, exactly as in the original -

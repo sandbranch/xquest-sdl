@@ -129,7 +129,7 @@ if(XQUEST_BUILD_TESTS)
         src/starfield.c src/input.c src/menu.c src/hiscore.c
     )
 
-    foreach(t test_config test_demo test_replay test_display)
+    foreach(t test_config test_demo test_replay test_display test_rules)
         add_executable(${t} tests/${t}.c ${XQUEST_TEST_SRC})
         target_include_directories(${t} PRIVATE src ${SDL2_INCLUDE_DIRS})
         target_link_libraries(${t} PRIVATE ${SDL2_LIBRARIES})
@@ -145,4 +145,5 @@ if(XQUEST_BUILD_TESTS)
     # Replay needs the game data and the reference recording.
     add_test(NAME replay  COMMAND test_replay
              "${XQUEST_DATA_SOURCE}" "${CMAKE_SOURCE_DIR}/tests/data/reference.dmo")
+    add_test(NAME rules   COMMAND test_rules "${XQUEST_DATA_SOURCE}")
 endif()

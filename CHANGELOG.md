@@ -32,6 +32,9 @@ differently now.
   level-end and lost-life logic.
 
 ### Fixed
+- Timid now bounces off the walls, as Wimp does. The original destroys
+  the ship on a wall only when `DiffLevel>1` (`CheckWallCollisions`);
+  the port bounced on Wimp alone. `test_rules` pins it.
 - Difficulty speeds. `main.c` had `{45, 54, 64, 77, 96}`; the original
   sets `round(64 * speedfactor)`, which is 45, 64, 64, 96 and 128. The
   speed now comes from `g_diff_levels` in `game_base_speed`.
