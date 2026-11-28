@@ -121,6 +121,10 @@ void render_countdown(Renderer *r, const Assets *a, const GameState *g);
 
 /* The bonus window at the end of a level (GiveBonus): LEVEL n COMPLETED,
    the time taken, par and the bonus, each in a box, in a bevelled window. */
+/* ShowGameClockedMessage: CONGRATULATIONS, YOU HAVE ATTAINED THE RANK OF
+   and the rank, in the bonus window's frame. */
+void render_rank_window(Renderer *r, const Assets *a, const char *rank);
+
 void render_bonus_window(Renderer *r, const Assets *a, int level,
                          int time_taken, int par, long bonus);
 

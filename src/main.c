@@ -78,7 +78,7 @@ static void run_bonus(Renderer *r, const Assets *a, GameState *g,
     const uint32_t step_ms = 1000 / 15;   /* Ticks div 12 */
 
 #define SHOW(t, b) do { memcpy(r->buf, frame, sizeof(r->buf)); \
-        render_bonus_window(r, a, g->level, (t), par, (b)); \
+        render_bonus_window(r, a, g->total_level, (t), par, (b)); \
         render_clear_hud(r, 1); render_hud(r, a, g); \
         renderer_present(r); } while (0)
 
@@ -508,8 +508,14 @@ int main(int argc, char **argv) {
                     audio_play(SND_PHEW);
                     run_bonus(&r, &a, &gs, last_frame, &quit_app);
                     if (quit_app) { running = 0; break; }
-                    if (gs.level + 1 > MAX_LEVELS) { game_over = true; running = 0; break; }
-                    level_advance(&gs, &a);
+                    if (level_advance(&gs, &a)) {
+                        /* Round again past level 50: the new rank */
+                        memcpy(r.buf, last_frame, sizeof(last_frame));
+                        render_rank_window(&r, &a, g_rank_names[gs.game_clocked - 1]);
+                        renderer_present(&r);
+                        while (!quit_app && !delay_or_event(&r, 1000, &quit_app)) {}
+                        if (quit_app) { running = 0; break; }
+                    }
                     last_tick = SDL_GetTicks();   /* the window took its time */
                     break;
                 }
@@ -592,7 +598,7 @@ int main(int argc, char **argv) {
         }
 
         if (game_over)
-            run_game_over(&a, &r, &ht, hi_path, gs.diff_level, gs.score, gs.level);
+            run_game_over(&a, &r, &ht, hi_path, gs.diff_level, gs.score, gs.total_level);
         /* If not game_over (player pressed Escape), loop back to menu silently */
     }
 

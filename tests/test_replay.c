@@ -102,7 +102,6 @@ int main(int argc, char **argv) {
         if (g.level_complete) {
             levels++;
             add_score(&g, level_bonus(&g, NULL));
-            if (g.level + 1 > MAX_LEVELS) break;
             level_advance(&g, &a);
             continue;
         }

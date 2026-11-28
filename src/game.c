@@ -62,6 +62,14 @@ const LevelRecord g_levels[MAX_LEVELS] = {
     {40,20,2,0.3f,100000,20,0.018f,17,100,0.020f,90,false}, /* 50 */
 };
 
+const char *const g_rank_names[MAX_GAME_CLOCKED] = {
+    "XQUEST WARRIOR", "XQUEST WARRIOR SUPREME",
+    "XQUEST COMMANDER", "XQUEST WARLORD", "XQUEST GOD",
+};
+
+/* GameClockedSpeedUp in xqvars.pas */
+static const double clocked_speedup[MAX_GAME_CLOCKED + 1] = {0, 0.2, 0.5, 1, 1.5, 2};
+
 /* xorshift32 RNG (same algorithm used in starfield.c) */
 static uint32_t rng_next(uint32_t *s) {
     uint32_t x = *s;
@@ -79,11 +87,17 @@ static int rng_range(uint32_t *s, int n) {
     return (int)(rng_next(s) % (uint32_t)n);
 }
 
-/* True if object o doesn't overlap any of objs[0..count-1] or the ship start. */
-static bool obj_no_overlap(const Object *objs, int count, const Object *o, int ship_w, int ship_h) {
+/* True if object o doesn't overlap any of objs[0..count-1], the ship
+   start or, once the game has gone round, the attractor. */
+static bool obj_no_overlap(const GameState *g, const Object *objs, int count, const Object *o, int ship_w, int ship_h) {
     /* 8-pixel clearance around ship start position */
     if (o->xbr + 8 >= SHIP_START_X && o->ybr + 8 >= SHIP_START_Y &&
         o->x  <= SHIP_START_X + ship_w + 8 && o->y <= SHIP_START_Y + ship_h + 8)
+        return false;
+    /* and around the attractor (NoOverlap) */
+    if (g->game_clocked > 0 &&
+        o->xbr + 8 >= g->attractor_x && o->ybr + 8 >= g->attractor_y &&
+        o->x <= g->attractor_x + 13 + 8 && o->y <= g->attractor_y + 13 + 8)
         return false;
     for (int i = 0; i < count; i++) {
         if (abs(o->x - objs[i].x) < OBJ_W + 2 &&
@@ -91,6 +105,13 @@ static bool obj_no_overlap(const Object *objs, int count, const Object *o, int s
             return false;
     }
     return true;
+}
+
+/* The level's extra-ship step; past the first 50 levels, level 50's
+   (SetUpNewLevel and BonusShip: totallevel<=maxlevel). */
+static long level_newman(const GameState *g) {
+    return g->total_level <= MAX_LEVELS ? g_levels[g->level - 1].newman
+                                        : g_levels[MAX_LEVELS - 1].newman;
 }
 
 void game_init(GameState *g, int sprite_w, int sprite_h, uint32_t rng_seed) {
@@ -121,6 +142,10 @@ void game_init(GameState *g, int sprite_w, int sprite_h, uint32_t rng_seed) {
     if (g->cam_y > MAX_VISIBLE_Y) g->cam_y = MAX_VISIBLE_Y;
 
     g->level        = 1;
+    g->total_level  = 1;
+    g->game_clocked = 0;
+    g->attractor_x  = 0;
+    g->attractor_y  = 0;
     g->score        = 0;
     g->lives        = START_LIVES;
     g->bombs        = START_BOMBS;
@@ -162,6 +187,16 @@ void level_init(GameState *g, int gate_left_w, int gate_right_w) {
     while (rng_float(&g->rng) < rec->smartprob && num_smarts < rec->maxsmart)
         num_smarts++;
 
+    /* The attractor, somewhere away from the ship's start (SetUpNewLevel).
+       The original draws its place on every level; here only once the game
+       has gone round, so the first 50 levels replay as before. */
+    if (g->game_clocked > 0) {
+        do {
+            g->attractor_x = rng_range(&g->rng, WORLD_W - 120) + 60;
+            g->attractor_y = rng_range(&g->rng, WORLD_H - 120) + 60;
+        } while (abs(g->attractor_x - SHIP_START_X) + abs(g->attractor_y - SHIP_START_Y) <= 60);
+    }
+
     int total = rec->numcryst + rec->nummine + num_smarts;
     if (total > MAX_OBJECTS) total = MAX_OBJECTS;
 
@@ -173,9 +208,9 @@ void level_init(GameState *g, int gate_left_w, int gate_right_w) {
     g->gate_move_accum = 0;
     g->gate_move_dir   = 1;
     /* SetUpNewLevel: the next extra ship, the clock, the speed */
-    g->new_man_score   = g->last_new_man_score + rec->newman;
+    g->new_man_score   = g->last_new_man_score + level_newman(g);
     g->time_on_level   = 0;
-    g->gamespeed       = game_base_speed(g->diff_level);
+    g->gamespeed       = game_speed(g);
     entities_level_init(g);
 
     /* Place objects with NoOverlap check (SetupNewLevel in xquest.pas) */
@@ -188,7 +223,7 @@ void level_init(GameState *g, int gate_left_w, int gate_right_w) {
             o->xbr = o->x + OBJ_W - 1;
             o->ybr = o->y + OBJ_H - 1;
             attempts++;
-        } while (attempts < 1000 && !obj_no_overlap(g->objects, i, o, g->ship.w, g->ship.h));
+        } while (attempts < 1000 && !obj_no_overlap(g, g->objects, i, o, g->ship.w, g->ship.h));
 
         if (i < rec->numcryst)
             o->type = OBJ_CRYSTAL;
@@ -247,6 +282,21 @@ void game_tick(GameState *g, const Assets *a, int inp_dx, int inp_dy, bool brake
     if (speed > MAX_SHIP_SPEED) {
         s->delx = (s->delx * MAX_SHIP_SPEED) / speed;
         s->dely = (s->dely * MAX_SHIP_SPEED) / speed;
+    }
+
+    /* DoAttractor: once the game has gone round, a pull towards the
+       attractor, inverse-square-ish, after the speed limit as in MoveShip. */
+    if (g->game_clocked > 0) {
+        long dx = s->x - g->attractor_x, dy = s->y - g->attractor_y;
+        if (dx != 0 || dy != 0) {
+            long m = (labs(dx) > labs(dy))
+                   ? (dx * dx + dy * dy) * (labs(dx) + labs(dy) / 2)
+                   : (dx * dx + dy * dy) * (labs(dy) + labs(dx) / 2);
+            if (m > 0) {
+                s->delx -= (int)((8192 * dx) / m);
+                s->dely -= (int)((8192 * dy) / m);
+            }
+        }
     }
 
     s->sx += s->delx;
@@ -423,11 +473,20 @@ int game_base_speed(int diff) {
     return (int)lround(64.0 * g_diff_levels[diff].speedfactor);
 }
 
+int game_speed(const GameState *g) {
+    int diff = g->diff_level;
+    if (diff < 0 || diff >= DIFF_LEVELS) diff = 2;
+    int c = g->game_clocked < 0 ? 0
+          : g->game_clocked > MAX_GAME_CLOCKED ? MAX_GAME_CLOCKED : g->game_clocked;
+    if (c == 0) return game_base_speed(diff);
+    return (int)lround(64.0 * ((double)g_diff_levels[diff].speedfactor + clocked_speedup[c]));
+}
+
 void add_score(GameState *g, long points) {
     g->score += points;
     while (g->score >= g->new_man_score) {
         g->last_new_man_score = g->new_man_score;
-        g->new_man_score = g->last_new_man_score + g_levels[g->level - 1].newman;
+        g->new_man_score = g->last_new_man_score + level_newman(g);
         g->lives++;
         audio_play(SND_WOOHOO);
     }
@@ -437,7 +496,7 @@ void game_clock_tick(GameState *g) {
     g->time_on_level++;
     long par = (long)g_levels[g->level - 1].time * FRAME_RATE;
     if (g->time_on_level > par)
-        g->gamespeed = game_base_speed(g->diff_level)
+        g->gamespeed = game_speed(g)
                      + (int)((g->time_on_level - par) * 64 / ((long)FRAME_RATE * 32));
 }
 
@@ -448,18 +507,27 @@ long level_bonus(const GameState *g, int *time_taken) {
     return bonus < 0 ? 0 : bonus;
 }
 
-void level_advance(GameState *g, const Assets *a) {
+bool level_advance(GameState *g, const Assets *a) {
     GameState keep = *g;
     game_init(g, a->ship[0].w, a->ship[0].h, keep.rng);
     g->score              = keep.score;
     g->lives              = keep.lives;
     g->bombs              = keep.bombs;
     g->level              = keep.level + 1;
+    g->total_level        = keep.total_level + 1;
+    g->game_clocked       = keep.game_clocked;
+    bool round = false;
+    if (g->level > MAX_LEVELS) {             /* the level counter stops */
+        if (g->game_clocked < MAX_GAME_CLOCKED) g->game_clocked++;
+        g->level = 1;
+        round = true;
+    }
     g->diff_level         = keep.diff_level;
     g->last_new_man_score = keep.last_new_man_score;
     /* Power-ups go on into the next level: only NewLife clears them. */
     for (int i = 0; i < PU_COUNT; i++) g->powerup_timer[i] = keep.powerup_timer[i];
     level_init(g, a->gate_left.w, a->gate_right.w);
+    return round;
 }
 
 void life_restart(GameState *g, const Assets *a) {
@@ -485,7 +553,7 @@ void life_restart(GameState *g, const Assets *a) {
     g->level_complete     = false;
     g->smart_bomb_flash   = 0;
     g->frame_count        = 0;   /* FrameCount:=0 as each life starts */
-    g->gamespeed          = game_base_speed(g->diff_level);
+    g->gamespeed          = game_speed(g);
     for (int i = 0; i < PU_COUNT; i++) g->powerup_timer[i] = 0;
     entities_level_init(g);
 

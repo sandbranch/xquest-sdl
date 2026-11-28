@@ -136,6 +136,13 @@ points: 15,000 on the first levels, rising to 100,000 later. Losing a
 ship puts you back at the start of the same level, with the crystals you
 already collected still gone.
 
+Clear level 50 and the game is not over: you are given a **rank**
+(XQuest Warrior, then Warrior Supreme, Commander, Warlord and God) and
+go round again from level 1, faster each time, with an **attractor** on
+every level that drags your ship towards it. The level counter keeps
+counting (level 51, 52, ...), and that is the level the high-score
+table records.
+
 ### The game world
 
 The world (392×320 logical pixels) is larger than the viewport

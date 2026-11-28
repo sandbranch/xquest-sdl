@@ -31,6 +31,24 @@ differently now.
   in game.c, so the game loop and the replay test share one copy of the
   level-end and lost-life logic.
 
+### Added
+- The game goes round again after level 50, as the original does
+  (`LevelOver`, `ShowGameClockedMessage`); before, it simply ended.
+  Each round gives the next rank in a window (XQUEST WARRIOR, WARRIOR
+  SUPREME, COMMANDER, WARLORD, GOD) and starts again at level 1 with:
+  - the speed raised by 0.2, 0.5, 1, 1.5 and then 2 base speeds
+    (`GameClockedSpeedUp`), lost lives and par overruns included;
+  - the attractor (`DoAttractor`): its sprite, loaded but unused until
+    now, placed on each level away from the ship's start, pulling the
+    ship towards it after the speed limit, with objects kept clear of it;
+  - level 50's extra-ship step for every level past the first 50.
+  The total level (`TotalLevel`) goes on counting: the level-end window
+  and the high-score table show 51, 52 and so on. The original also
+  draws the attractor's place on the first 50 levels, where it is
+  unused; the port draws it only once the game has gone round, so
+  recorded demos play as before. `level_advance` returns true on a new
+  round. `test_rules` pins the round, ranks, speeds and the pull.
+
 ### Fixed
 - Timid now bounces off the walls, as Wimp does. The original destroys
   the ship on a wall only when `DiffLevel>1` (`CheckWallCollisions`);

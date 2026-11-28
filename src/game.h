@@ -45,6 +45,7 @@
 #define MAX_LEVELS    50
 #define START_LIVES    3   /* StartLives */
 #define START_BOMBS    3   /* StartBombs */
+#define MAX_GAME_CLOCKED 5  /* MaxGameClocked: ranks after level 50 */
 
 /* Powerup indices (match Pascal enum Shield..Bounce order) */
 #define PU_SHIELD  0
@@ -105,12 +106,20 @@ typedef struct {
 
 extern const LevelRecord g_levels[MAX_LEVELS];
 
+/* GameClockedNames: the rank given each time the game goes round past
+   level 50, the last one kept for every round after the fifth. */
+extern const char *const g_rank_names[MAX_GAME_CLOCKED];
+
 typedef struct {
     Ship     ship;
     int      cam_x, cam_y;
 
     /* Level state */
-    int      level;           /* 1-based */
+    int      level;           /* 1-based, 1..50 in the level table */
+    int      total_level;     /* levels played in all (TotalLevel): 51 on the
+                                 second round, shown and kept in the scores */
+    int      game_clocked;    /* times round past level 50 (GameClocked), 0..5 */
+    int      attractor_x, attractor_y;   /* the pull on the ship once clocked */
     long     score;
     int      lives;
     int      bombs;           /* smart-bomb inventory (NumSmartBombs) */
@@ -185,6 +194,11 @@ typedef struct {
    sets GameSpeed: 45, 64, 64, 96, 128 from Wimp to Inhuman. */
 int game_base_speed(int diff);
 
+/* The level's starting speed: round(BaseGameSpeed * (speedfactor +
+   GameClockedSpeedUp)), the base speed plus 0.2, 0.5, 1, 1.5 or 2 base
+   speeds for each round past level 50. */
+int game_speed(const GameState *g);
+
 /* Add to the score, giving an extra ship (with the woohoo) for each
    new_man_score passed (AddToScore). All scoring goes through here. */
 void add_score(GameState *g, long points);
@@ -199,8 +213,11 @@ void game_clock_tick(GameState *g);
 long level_bonus(const GameState *g, int *time_taken);
 
 /* On to the next level, keeping score, lives, bombs, power-ups and the
-   extra-ship count (LevelOver). The caller adds the bonus first. */
-void level_advance(GameState *g, const Assets *a);
+   extra-ship count (LevelOver). The caller adds the bonus first. After
+   level 50 the game goes round again from level 1, faster, with the
+   attractor; then it returns true, and the caller shows the new rank
+   (ShowGameClockedMessage, g_rank_names[game_clocked - 1]). */
+bool level_advance(GameState *g, const Assets *a);
 
 /* After a lost life (NewLife + StartNewLevel): the ship back at the start,
    enemies, shots, enemy mines and power-ups gone, speed back to base. The

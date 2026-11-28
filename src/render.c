@@ -276,6 +276,11 @@ void render_world_border(Renderer *r, const Assets *a, const GameState *g) {
     render_sprite_cam(r, &a->corner[3], 0,            WORLD_H - 10,  cx, cy);
 
     /* Enemy gate sprites rendered by render_enemy_gates() instead */
+
+    /* The attractor, once the game has gone round past level 50
+       (StartNewLevel draws it on the background page). */
+    if (g->game_clocked > 0)
+        render_sprite_cam(r, &a->attractor, g->attractor_x - 6, g->attractor_y - 6, cx, cy);
 }
 
 void render_objects(Renderer *r, const Assets *a, const GameState *g) {
@@ -481,15 +486,32 @@ static void boxed_text(Renderer *r, const Assets *a, int x, int y, const char *s
     fill(r, x + n * 8 + 2, y, x + n * 8 + 2, y + 14, 23);
 }
 
-void render_bonus_window(Renderer *r, const Assets *a, int level,
-                         int time_taken, int par, long bonus) {
-    /* XWindow(50,40,270,160, bevel 2) */
+/* XWindow(50,40,270,160, bevel 2) */
+static void text_window(Renderer *r) {
     const int X1 = 50, Y1 = 40, X2 = 270, Y2 = 160, BS = 2;
     fill(r, X1 + BS, Y1 + BS, X2 - BS, Y2 - BS, 14);
     fill(r, X1 + BS, Y1, X2 - BS, Y1 + BS, 23);
     fill(r, X1 + BS, Y2 - BS, X2 - BS, Y2, 10);
     fill(r, X1, Y1 + BS, X1 + BS, Y2 - BS, 20);
     fill(r, X2 - BS, Y1 + BS, X2, Y2 - BS, 12);
+}
+
+void render_rank_window(Renderer *r, const Assets *a, const char *rank) {
+    const int Y1 = 40;
+    static const char *const head[3] = {
+        "CONGRATULATIONS", "YOU HAVE ATTAINED THE", "RANK OF"
+    };
+    text_window(r);
+    /* XTextCenter(160, TextWindowY + 15/40/65/90, no box) */
+    for (int i = 0; i < 3; i++)
+        render_text(r, a, 160 - (int)strlen(head[i]) * 4, Y1 + 15 + i * 25, head[i]);
+    render_text(r, a, 160 - (int)strlen(rank) * 4, Y1 + 90, rank);
+}
+
+void render_bonus_window(Renderer *r, const Assets *a, int level,
+                         int time_taken, int par, long bonus) {
+    const int X1 = 50, Y1 = 40;
+    text_window(r);
     char s[48];
     snprintf(s, sizeof(s), "LEVEL %d COMPLETED", level);
     boxed_text(r, a, X1 + 42, Y1 + 15, s);
