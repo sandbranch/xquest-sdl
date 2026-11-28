@@ -198,8 +198,8 @@ void game_clock_tick(GameState *g);
    whole second under par, never negative. *time_taken gets the seconds. */
 long level_bonus(const GameState *g, int *time_taken);
 
-/* On to the next level, keeping score, lives, bombs and the extra-ship
-   count (LevelOver). The caller adds the bonus first. */
+/* On to the next level, keeping score, lives, bombs, power-ups and the
+   extra-ship count (LevelOver). The caller adds the bonus first. */
 void level_advance(GameState *g, const Assets *a);
 
 /* After a lost life (NewLife + StartNewLevel): the ship back at the start,

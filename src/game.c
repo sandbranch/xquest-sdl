@@ -457,6 +457,8 @@ void level_advance(GameState *g, const Assets *a) {
     g->level              = keep.level + 1;
     g->diff_level         = keep.diff_level;
     g->last_new_man_score = keep.last_new_man_score;
+    /* Power-ups go on into the next level: only NewLife clears them. */
+    for (int i = 0; i < PU_COUNT; i++) g->powerup_timer[i] = keep.powerup_timer[i];
     level_init(g, a->gate_left.w, a->gate_right.w);
 }
 

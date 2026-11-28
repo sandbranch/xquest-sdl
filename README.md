@@ -197,7 +197,8 @@ Firing inherits your current velocity - a fast ship fires fast missiles.
 Powerups are granted by collecting **Supercrystals** - fast-moving
 bouncing sprites that appear in later levels. Each Supercrystal grants
 one randomly chosen powerup. Active powerups are shown as icons in the
-centre of the status bar; they blink when about to expire.
+centre of the status bar; they blink when about to expire. They carry
+on into the next level and are only lost with a ship.
 
 | Icon slot | Powerup | Duration | Effect |
 |-----------|---------|----------|--------|

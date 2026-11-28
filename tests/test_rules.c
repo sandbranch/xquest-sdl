@@ -45,6 +45,22 @@ static void test_wall_bounce(void) {
     CHECK(hits_left_wall(4), "Inhuman dies on walls");
 }
 
+/* Power-ups run on into the next level (LevelOver never touches them);
+   only a lost life clears them (NewLife). */
+static void test_powerups_kept(void) {
+    GameState g;
+    new_game(&g, 2, 7);
+    g.powerup_timer[PU_SHIELD] = 300;
+    g.powerup_timer[PU_MULTI]  = 2000;
+    level_advance(&g, &a);
+    CHECK(g.level == 2, "level %d after advancing", g.level);
+    CHECK(g.powerup_timer[PU_SHIELD] == 300, "shield %d kept into level 2", g.powerup_timer[PU_SHIELD]);
+    CHECK(g.powerup_timer[PU_MULTI] == 2000, "multifire %d kept into level 2", g.powerup_timer[PU_MULTI]);
+    life_restart(&g, &a);
+    for (int i = 0; i < PU_COUNT; i++)
+        CHECK(g.powerup_timer[i] == 0, "power-up %d cleared by a lost life", i);
+}
+
 int main(int argc, char **argv) {
     const char *asset_dir = (argc > 1) ? argv[1] : "assets";
     if (assets_load(&a, asset_dir) != 0) {
@@ -52,6 +68,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     test_wall_bounce();
+    test_powerups_kept();
     printf("%s: %d failure(s)\n", failures ? "FAILED" : "ok", failures);
     return failures ? 1 : 0;
 }
