@@ -123,7 +123,8 @@ over them to collect them. Once every crystal is collected, the **exit
 gate** at the top of the screen opens - fly through it to advance.
 
 Watch out for **mines** - flying into one destroys your ship instantly,
-unless a Shield powerup is active.
+unless a Shield powerup is active. The same goes for the gate's posts,
+and for the gate itself while it is shut, on every difficulty.
 
 Every level has a **par time**, counting down in the top right corner.
 Finish under par and the level-end window turns each second you had
