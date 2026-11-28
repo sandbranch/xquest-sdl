@@ -50,6 +50,13 @@ differently now.
   round. `test_rules` pins the round, ranks, speeds and the pull.
 
 ### Fixed
+- The gate, as `CheckWallCollisions` has it. The posts (the gate sprites)
+  push the ship below them and destroy it on every difficulty, and so
+  does the shut gate's bar at row 8; only a shield turns the ship back.
+  The port treated the shut gate as plain top wall, so Wimp and Timid
+  bounced off it, and had no posts at all. The ship counts as in the
+  opening only between the posts' outer edges, and the open gate lets it
+  out once it is above row 5. `test_rules` pins all of it.
 - Timid now bounces off the walls, as Wimp does. The original destroys
   the ship on a wall only when `DiffLevel>1` (`CheckWallCollisions`);
   the port bounced on Wimp alone. `test_rules` pins it.
@@ -69,7 +76,10 @@ differently now.
   changes, so once level 1 runs past par its flight meets a faster game.
   It now replays to 11,220 frames, 6 levels, 124 crystals, 39,400 points
   and 5 deaths, ending in game over. AQuest, the Asciiverse terminal port
-  of this code, replays it to the same numbers.
+  of this code, replays it to the same numbers. Re-pinned again for the
+  gate: it leaves level 1 four frames sooner, level 2 is dealt from a
+  different point in the random sequence, and the run ends in game over
+  at 2,126 frames, 1 level, 16 crystals, 3,200 points, 3 deaths.
 
 ### Removed
 - The `debian/` directory. It held a debhelper source-package tree

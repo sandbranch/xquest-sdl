@@ -32,16 +32,19 @@ static int failures = 0;
 
    Re-pinned 2026-10-20 when the level clock, the time bonus, extra ships,
    the original difficulty speeds and the lost-life restart came in from
-   xquest.pas. The recording was made before them: from the moment level 1
-   runs past its 20-second par the game speeds up, so the recorded flight
-   meets a different game and now ends in game over 846 frames early. It
-   still pins the engine exactly, which is its job here; AQuest (the
-   Asciiverse terminal port) replays it to the same numbers. */
-#define EXPECT_FRAMES   11220
-#define EXPECT_LEVELS       6
-#define EXPECT_CRYSTALS   124
-#define EXPECT_SCORE    39400
-#define EXPECT_DEATHS       5
+   xquest.pas, and again 2026-11-28 for the gate (CheckWallCollisions: the
+   posts and the shut bar kill on every difficulty, the open gate lets the
+   ship out above row 5, not row 0). The recording was made on the port's
+   old rules: it leaves level 1 four frames sooner now, so the random
+   draws for level 2 differ and the flight meets a different level,
+   ending in game over at frame 2,126. It still pins the engine exactly,
+   which is its job here; AQuest (the Asciiverse terminal port) replays
+   it to the same numbers. */
+#define EXPECT_FRAMES    2126
+#define EXPECT_LEVELS       1
+#define EXPECT_CRYSTALS    16
+#define EXPECT_SCORE     3200
+#define EXPECT_DEATHS       3
 
 int main(int argc, char **argv) {
     const char *asset_dir = (argc > 1) ? argv[1] : "assets";

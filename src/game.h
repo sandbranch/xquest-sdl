@@ -127,6 +127,7 @@ typedef struct {
     bool     gate_open;
     int      gate_left_x;     /* world X of left gate sprite */
     int      gate_right_x;    /* world X of right gate sprite */
+    int      gate_right_w;    /* its width: the opening ends at x + w */
 
     /* Map objects */
     Object   objects[MAX_OBJECTS];

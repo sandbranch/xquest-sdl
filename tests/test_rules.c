@@ -120,6 +120,47 @@ static void test_round_again(void) {
     CHECK(g.gamespeed == 58, "Wimp round two speed %d", g.gamespeed);
 }
 
+/* Fly the ship straight up from (x, y) for up to 20 ticks; 1 if it died,
+   2 if it left through the gate, 0 if neither. */
+static int fly_up(int diff, bool open, bool shield, int x, int y) {
+    GameState g;
+    new_game(&g, diff, 1);
+    g.num_objects = 0;
+    g.gate_open = open;
+    if (shield) g.powerup_timer[PU_SHIELD] = 1000;
+    Ship *s = &g.ship;
+    s->x = x; s->y = y; s->sx = x * 64; s->sy = y * 64;
+    s->delx = 0; s->dely = -MAX_SHIP_SPEED; s->dir = 12;
+    for (int t = 0; t < 20; t++) {
+        s->dely = -MAX_SHIP_SPEED;
+        game_tick(&g, &a, 0, 0, false);
+        if (g.ship_destroyed) return 1;
+        if (g.level_complete) return 2;
+        if (shield && s->dely > 0) return 0;
+    }
+    return 0;
+}
+
+/* CheckWallCollisions: the shut gate's bar and the gate posts kill on every
+   difficulty, Wimp and Timid included; only a shield turns the ship back.
+   The open gate lets it out once it is above row 5. */
+static void test_gate(void) {
+    GameState g;
+    new_game(&g, 0, 1);
+    int mid = g.gate_left_x + a.gate_left.w + (g.gate_right_x - g.gate_left_x - a.gate_left.w - a.ship[0].w) / 2;
+    for (int diff = 0; diff <= 4; diff++) {
+        CHECK(fly_up(diff, false, false, mid, 20) == 1, "diff %d: shut gate kills", diff);
+        CHECK(fly_up(diff, true,  false, mid, 20) == 2, "diff %d: open gate lets the ship out", diff);
+        CHECK(fly_up(diff, true,  false, g.gate_left_x, 30) == 1, "diff %d: left post kills", diff);
+        CHECK(fly_up(diff, true,  false, g.gate_right_x, 30) == 1, "diff %d: right post kills", diff);
+    }
+    CHECK(fly_up(0, false, true, mid, 20) == 0, "a shield turns the ship back from the shut gate");
+    CHECK(fly_up(2, true, true, g.gate_left_x, 30) == 0, "a shield turns the ship back from a post");
+    /* beside the gate the top wall still bounces on Wimp */
+    CHECK(fly_up(0, false, false, 60, 20) == 0, "Wimp bounces off the top wall beside the gate");
+    CHECK(fly_up(2, false, false, 60, 20) == 1, "Average dies on the top wall beside the gate");
+}
+
 int main(int argc, char **argv) {
     const char *asset_dir = (argc > 1) ? argv[1] : "assets";
     if (assets_load(&a, asset_dir) != 0) {
@@ -129,6 +170,7 @@ int main(int argc, char **argv) {
     test_wall_bounce();
     test_powerups_kept();
     test_round_again();
+    test_gate();
     printf("%s: %d failure(s)\n", failures ? "FAILED" : "ok", failures);
     return failures ? 1 : 0;
 }

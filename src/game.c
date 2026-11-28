@@ -174,7 +174,7 @@ void game_init(GameState *g, int sprite_w, int sprite_h, uint32_t rng_seed) {
 
 void level_init(GameState *g, int gate_left_w, int gate_right_w) {
     const LevelRecord *rec = &g_levels[g->level - 1];
-    (void)gate_right_w;
+    g->gate_right_w = gate_right_w;
 
     /* Gate positions matching Pascal:
          Gate[Left].X  = (PageWidth - GateWidth) div 2 - Gate[Left].Width
@@ -252,6 +252,20 @@ static bool wall_hit_hor(const uint32_t *mask, int h, uint32_t wallmask) {
     if (!mask) return true;
     for (int i = 0; i < h; i++)
         if (mask[i] & wallmask) return true;
+    return false;
+}
+
+/* Pascal CollideBitmaps, as collision.c has it: x1 <= x2, bit 31 is
+   column 0. */
+static bool collide_masks(const uint32_t *m1, int h1, int x1, int y1,
+                          const uint32_t *m2, int h2, int x2, int y2) {
+    if (!m1 || !m2) return false;
+    int shift = x2 - x1;
+    if (shift < 0 || shift >= 32) return false;
+    int ys = y2 > y1 ? y2 : y1;
+    int ye = (y1 + h1) < (y2 + h2) ? (y1 + h1) : (y2 + h2);
+    for (int y = ys; y < ye; y++)
+        if ((m1[y - y1] << shift) & m2[y - y2]) return true;
     return false;
 }
 
@@ -340,17 +354,40 @@ void game_tick(GameState *g, const Assets *a, int inp_dx, int inp_dy, bool brake
             if (wall_bounce) s->delx = -abs(s->delx); else g->ship_destroyed = true;
         }
     }
+    /* The gate posts (CheckWallCollisions, Gate[GT]): touching one pushes
+       the ship below it and kills it on every difficulty; only a shield
+       turns it back. */
+    if (a) {
+        const Sprite *posts[2] = { &a->gate_left, &a->gate_right };
+        const int     gx[2]    = { g->gate_left_x, g->gate_right_x };
+        for (int i = 0; i < 2; i++) {
+            const Sprite *p = posts[i];
+            if (gx[i] + p->w - 1 >= s->x && gx[i] <= s->xbr && p->h - 1 >= s->y &&
+                ((s->x <= gx[i] && collide_masks(smask, s->h, s->x, s->y, p->mask, p->h, gx[i], 0)) ||
+                 (gx[i] <= s->x && collide_masks(p->mask, p->h, gx[i], 0, smask, s->h, s->x, s->y)))) {
+                s->y = p->h; s->sy = s->y * 64;
+                if (g->powerup_timer[PU_SHIELD] > 0) s->dely = abs(s->dely);
+                else g->ship_destroyed = true;
+            }
+        }
+    }
     if (s->y < SHIP_MIN_Y) {
-        /* Allow exit through open gate if ship is horizontally inside the opening */
-        bool in_gate = g->gate_open
-                    && s->xbr >= g->gate_inner_x
-                    && s->x   <= g->gate_right_x;
-        if (in_gate) {
-            if (s->y < 0)
+        if (s->x <= g->gate_left_x || s->xbr >= g->gate_right_x + g->gate_right_w) {
+            /* the top wall beside the gate */
+            if (wall_hit_ver(smask, s->h, 0, SHIP_MIN_Y - s->y - 1)) {
+                s->y = SHIP_MIN_Y; s->sy = s->y * 64;
+                if (wall_bounce) s->dely = abs(s->dely); else g->ship_destroyed = true;
+            }
+        } else {
+            /* In the opening. Shut, its bar at row 8 kills on every
+               difficulty, as the posts do; open, above row 5 is out. */
+            if (!g->gate_open && wall_hit_ver(smask, s->h, 0, 8 - s->y - 1)) {
+                s->y = SHIP_MIN_Y; s->sy = s->y * 64;
+                if (g->powerup_timer[PU_SHIELD] > 0) s->dely = abs(s->dely);
+                else g->ship_destroyed = true;
+            }
+            if (s->y < 5 && !g->ship_destroyed)
                 g->level_complete = true;
-        } else if (wall_hit_ver(smask, s->h, 0, SHIP_MIN_Y - s->y - 1)) {
-            s->y = SHIP_MIN_Y; s->sy = s->y * 64;
-            if (wall_bounce) s->dely = abs(s->dely); else g->ship_destroyed = true;
         }
     }
     if (s->ybr > SHIP_MAX_Y) {
