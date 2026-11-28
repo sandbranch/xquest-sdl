@@ -161,6 +161,37 @@ static void test_gate(void) {
     CHECK(fly_up(2, false, false, 60, 20) == 1, "Average dies on the top wall beside the gate");
 }
 
+/* NoOverlap: pickups keep clear of the enemy inlets and, on levels where
+   the gate stands still, of the way out under it; they spread over the
+   original's whole range (random(MineXMax-MineXMin)+MineXMin). */
+static void test_placement(void) {
+    int max_x = 0, max_y = 0;
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        for (int level = 1; level <= MAX_LEVELS; level += 7) {
+            GameState g;
+            game_init(&g, a.ship[0].w, a.ship[0].h, seed);
+            g.diff_level = 2;
+            g.level = level;
+            level_init(&g, a.gate_left.w, a.gate_right.w);
+            for (int i = 0; i < g.num_objects; i++) {
+                const Object *o = &g.objects[i];
+                bool inlet = o->y < WORLD_H / 2 + 7 && o->ybr > WORLD_H / 2 - 7 &&
+                             (o->x < SHIP_MIN_X + 15 || o->xbr > SHIP_MAX_X - 15);
+                CHECK(!inlet, "seed %u level %d: object %d at %d,%d by an inlet", seed, level, i, o->x, o->y);
+                bool gate = g_levels[level - 1].gate_move == 0 && o->y < SHIP_MIN_Y + 18 &&
+                            o->xbr > g.gate_left_x && o->x < g.gate_right_x;
+                CHECK(!gate, "seed %u level %d: object %d at %d,%d under the gate", seed, level, i, o->x, o->y);
+                CHECK(o->x >= MINE_X_MIN && o->x < MINE_X_MAX && o->y >= MINE_Y_MIN && o->y < MINE_Y_MAX,
+                      "object %d at %d,%d out of range", i, o->x, o->y);
+                if (o->x > max_x) max_x = o->x;
+                if (o->y > max_y) max_y = o->y;
+            }
+        }
+    }
+    CHECK(max_x > MINE_X_MAX - OBJ_W, "pickups reach x %d, the original's range goes to %d", max_x, MINE_X_MAX - 1);
+    CHECK(max_y > MINE_Y_MAX - OBJ_H, "pickups reach y %d, the original's range goes to %d", max_y, MINE_Y_MAX - 1);
+}
+
 int main(int argc, char **argv) {
     const char *asset_dir = (argc > 1) ? argv[1] : "assets";
     if (assets_load(&a, asset_dir) != 0) {
@@ -171,6 +202,7 @@ int main(int argc, char **argv) {
     test_powerups_kept();
     test_round_again();
     test_gate();
+    test_placement();
     printf("%s: %d failure(s)\n", failures ? "FAILED" : "ok", failures);
     return failures ? 1 : 0;
 }

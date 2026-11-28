@@ -34,16 +34,18 @@ static int failures = 0;
    the original difficulty speeds and the lost-life restart came in from
    xquest.pas, and again 2026-11-28 for the gate (CheckWallCollisions: the
    posts and the shut bar kill on every difficulty, the open gate lets the
-   ship out above row 5, not row 0). The recording was made on the port's
-   old rules: it leaves level 1 four frames sooner now, so the random
-   draws for level 2 differ and the flight meets a different level,
-   ending in game over at frame 2,126. It still pins the engine exactly,
-   which is its job here; AQuest (the Asciiverse terminal port) replays
-   it to the same numbers. */
-#define EXPECT_FRAMES    2126
-#define EXPECT_LEVELS       1
-#define EXPECT_CRYSTALS    16
-#define EXPECT_SCORE     3200
+   ship out above row 5, not row 0) and for where pickups are placed
+   (NoOverlap keeps them off the enemy inlets and a still gate's way out,
+   over the original's full range). The recording was made on the port's
+   old rules and its first level is now dealt differently, so the flight
+   meets a different level and ends in game over at frame 1,674 without
+   leaving level 1. It still pins the engine exactly, which is its job
+   here; AQuest (the Asciiverse terminal port) replays it to the same
+   numbers, and test_rules pins the placement rules themselves. */
+#define EXPECT_FRAMES    1674
+#define EXPECT_LEVELS       0
+#define EXPECT_CRYSTALS     5
+#define EXPECT_SCORE     1200
 #define EXPECT_DEATHS       3
 
 int main(int argc, char **argv) {

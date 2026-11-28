@@ -88,7 +88,8 @@ static int rng_range(uint32_t *s, int n) {
 }
 
 /* True if object o doesn't overlap any of objs[0..count-1], the ship
-   start or, once the game has gone round, the attractor. */
+   start, the enemy inlets, a still gate's way out or, once the game has
+   gone round, the attractor (NoOverlap in xquest.pas). */
 static bool obj_no_overlap(const GameState *g, const Object *objs, int count, const Object *o, int ship_w, int ship_h) {
     /* 8-pixel clearance around ship start position */
     if (o->xbr + 8 >= SHIP_START_X && o->ybr + 8 >= SHIP_START_Y &&
@@ -98,6 +99,14 @@ static bool obj_no_overlap(const GameState *g, const Object *objs, int count, co
     if (g->game_clocked > 0 &&
         o->xbr + 8 >= g->attractor_x && o->ybr + 8 >= g->attractor_y &&
         o->x <= g->attractor_x + 13 + 8 && o->y <= g->attractor_y + 13 + 8)
+        return false;
+    /* clear of the enemy inlets halfway down each side wall */
+    if (o->y < WORLD_H / 2 + 7 && o->ybr > WORLD_H / 2 - 7 &&
+        (o->x < SHIP_MIN_X + 15 || o->xbr > SHIP_MAX_X - 15))
+        return false;
+    /* and, where the gate stands still, of the way out under it */
+    if (g_levels[g->level - 1].gate_move == 0 && o->y < SHIP_MIN_Y + 18 &&
+        o->xbr > g->gate_left_x && o->x < g->gate_right_x)
         return false;
     for (int i = 0; i < count; i++) {
         if (abs(o->x - objs[i].x) < OBJ_W + 2 &&
@@ -218,8 +227,9 @@ void level_init(GameState *g, int gate_left_w, int gate_right_w) {
         Object *o = &g->objects[i];
         int attempts = 0;
         do {
-            o->x   = MINE_X_MIN + rng_range(&g->rng, MINE_X_MAX - MINE_X_MIN - OBJ_W + 1);
-            o->y   = MINE_Y_MIN + rng_range(&g->rng, MINE_Y_MAX - MINE_Y_MIN - OBJ_H + 1);
+            /* random(MineXMax-MineXMin)+MineXMin, as SetUpNewLevel */
+            o->x   = MINE_X_MIN + rng_range(&g->rng, MINE_X_MAX - MINE_X_MIN);
+            o->y   = MINE_Y_MIN + rng_range(&g->rng, MINE_Y_MAX - MINE_Y_MIN);
             o->xbr = o->x + OBJ_W - 1;
             o->ybr = o->y + OBJ_H - 1;
             attempts++;

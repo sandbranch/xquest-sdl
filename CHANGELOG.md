@@ -57,6 +57,11 @@ differently now.
   bounced off it, and had no posts at all. The ship counts as in the
   opening only between the posts' outer edges, and the open gate lets it
   out once it is above row 5. `test_rules` pins all of it.
+- Where crystals, mines and bombs are placed (`NoOverlap`). They now keep
+  clear of the enemy inlets halfway down each side wall and, on levels
+  where the gate stands still, of the 18 rows under it, and spread over
+  the original's whole range (`random(MineXMax-MineXMin)+MineXMin`); the
+  port stopped 10 pixels short on the right and at the bottom.
 - Timid now bounces off the walls, as Wimp does. The original destroys
   the ship on a wall only when `DiffLevel>1` (`CheckWallCollisions`);
   the port bounced on Wimp alone. `test_rules` pins it.
@@ -79,7 +84,10 @@ differently now.
   of this code, replays it to the same numbers. Re-pinned again for the
   gate: it leaves level 1 four frames sooner, level 2 is dealt from a
   different point in the random sequence, and the run ends in game over
-  at 2,126 frames, 1 level, 16 crystals, 3,200 points, 3 deaths.
+  at 2,126 frames, 1 level, 16 crystals, 3,200 points, 3 deaths. And
+  for the placement: level 1 is dealt differently, and the run ends in
+  game over at 1,674 frames, 0 levels, 5 crystals, 1,200 points, 3
+  deaths.
 
 ### Removed
 - The `debian/` directory. It held a debhelper source-package tree
