@@ -3,17 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XQuest - a 30-year-old arcade shooter, still alive on every desktop</title>
+<title>XQuest: a 30-year-old arcade shooter, still alive on every desktop</title>
 <meta name="description" content="A faithful SDL2 port of Mark Mackey's 1994 DOS shareware classic XQuest, running natively on Windows, macOS and Linux.">
 <style>
+  @font-face{font-family:"IBM VGA";src:url(fonts/WebPlus_IBM_VGA_8x16.woff) format("woff");font-display:swap;}
+  @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-wght-normal.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+  @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 700;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+  @font-face{font-family:"IBM Plex Sans";src:url(fonts/ibm-plex-sans-latin-wght-italic.woff2) format("woff2");font-weight:100 700;font-style:italic;font-display:swap;}
   :root{
     --bg:#05040a; --panel:#0d0b1a; --panel-border:#241f3d;
     --fg:#eae6ff; --muted:#a79fcf; --accent:#ff5fd1; --accent2:#5fe1ff;
-    --gold:#ffd24a; --mono:'Courier New', ui-monospace, Menlo, Consolas, monospace;
+    --gold:#ffd24a; --mono:ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --vga:"IBM VGA", ui-monospace, monospace;
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  body{font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
        line-height:1.6; overflow-x:hidden;}
   a{color:var(--accent2)}
   a:hover{color:var(--accent)}
@@ -24,18 +29,14 @@
 
   header.hero{position:relative;padding:96px 0 72px;text-align:center;}
   .title{
-    font-family:var(--mono); font-weight:700; letter-spacing:.12em;
-    font-size:clamp(2.4rem,9vw,5.2rem); margin:0;
+    font-family:var(--vga); font-weight:normal; letter-spacing:.06em;
+    font-size:clamp(3rem,11vw,6.4rem); line-height:1; margin:0 0 18px;
     color:var(--fg);
-    text-shadow:0 0 6px var(--accent), 0 0 22px rgba(255,95,209,.55), 0 0 60px rgba(95,225,255,.25);
   }
   .tagline{font-size:clamp(1rem,2.4vw,1.25rem);color:var(--muted);margin:14px 0 30px;}
-  .badgebar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:34px;}
-  .badge{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;color:var(--muted);
-    border:1px solid var(--panel-border);background:rgba(255,255,255,.02);
-    padding:4px 10px;border-radius:999px;}
+  .facts{color:var(--muted);font-size:.95rem;margin:0 0 28px;}
   .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;}
-  .btn{font-family:var(--mono);display:inline-block;padding:12px 22px;border-radius:8px;
+  .btn{display:inline-block;font-weight:600;padding:12px 22px;border-radius:8px;
     text-decoration:none;font-size:.95rem;letter-spacing:.02em;border:1px solid transparent;
     transition:transform .12s ease;}
   .btn:hover{transform:translateY(-2px);}
@@ -46,13 +47,13 @@
 
   main{padding-bottom:100px;}
   section{margin:56px 0;}
-  h2{font-family:var(--mono);color:var(--gold);letter-spacing:.04em;
-     font-size:1.15rem;text-transform:uppercase;border-bottom:1px dashed var(--panel-border);
+  h2{font-family:var(--vga);font-weight:normal;color:var(--gold);
+     font-size:1.5rem;line-height:1.2;text-align:left;border-bottom:1px dashed var(--panel-border);
      padding-bottom:10px;margin-bottom:20px;}
   .card{background:var(--panel);border:1px solid var(--panel-border);border-radius:12px;padding:24px 28px;}
   blockquote{
-    font-style:italic;color:var(--muted);border-left:3px solid var(--accent);
-    margin:0;padding:4px 0 4px 20px;
+    font-style:italic;color:var(--muted);
+    margin:0;padding:4px 0;
   }
   blockquote cite{display:block;margin-top:10px;font-style:normal;color:var(--accent2);font-size:.85rem;}
 
@@ -62,25 +63,23 @@
 
   table{width:100%;border-collapse:collapse;font-size:.92rem;}
   th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--panel-border);}
-  th{color:var(--gold);font-family:var(--mono);font-weight:600;font-size:.8rem;text-transform:uppercase;}
-  td.num{color:var(--muted);font-family:var(--mono);width:2.5em;}
+  th{color:var(--gold);font-weight:600;font-size:.9rem;}
 
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   @media (max-width:640px){.grid2{grid-template-columns:1fr;}}
 
-  .stamp{font-family:var(--mono);color:var(--muted);font-size:.85rem;}
+  .stamp{color:var(--muted);font-size:.9rem;}
 
   .demo-video{width:100%;max-width:640px;display:block;margin:0 auto;
     image-rendering:pixelated;border-radius:10px;border:1px solid var(--panel-border);
-    box-shadow:0 0 40px rgba(95,225,255,.22);background:#000;}
+    background:#000;}
 
-  .hero-ship{image-rendering:pixelated;display:block;margin:0 auto 8px;filter:drop-shadow(0 0 14px rgba(95,225,255,.5));}
+  .hero-ship{image-rendering:pixelated;display:block;margin:0 auto 8px;}
   .roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:16px;margin-top:6px;}
   .roster figure{margin:0;text-align:center;}
-  .roster img{image-rendering:pixelated;width:72px;height:72px;object-fit:contain;
-    background:radial-gradient(circle,rgba(255,255,255,.05),transparent 70%);border-radius:8px;}
-  .roster figcaption{font-family:var(--mono);font-size:.75rem;color:var(--muted);margin-top:6px;}
-  .roster figcaption b{color:var(--fg);display:block;font-size:.8rem;}
+  .roster img{image-rendering:pixelated;width:72px;height:72px;object-fit:contain;}
+  .roster figcaption{font-size:.85rem;color:var(--muted);margin-top:6px;}
+  .roster figcaption b{color:var(--fg);display:block;font-size:.9rem;}
 
   footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:.85rem;
     padding:40px 24px 60px;border-top:1px solid var(--panel-border);}
@@ -92,16 +91,11 @@
 
 <div class="wrap">
 <header class="hero">
-  <p class="badgebar">
-    <span class="badge">C99 · SDL2</span>
-    <span class="badge">Windows · macOS · Linux</span>
-    <span class="badge">50 levels</span>
-    <span class="badge">18 enemy types</span>
-  </p>
   <h1 class="title">XQUEST</h1>
   <img class="hero-ship" src="img/sprite_ship.png" alt="The XQuest ship sprite" width="96" height="96">
   <p class="tagline">Mark Mackey's 1994 DOS shareware classic, ported faithfully to modern desktops.<br>
      Windows, macOS, Linux. Same ship, same Mucoids, thirty years later.</p>
+  <p class="facts">50 levels and 18 enemy types, in C99 on SDL2.</p>
   <div class="cta">
     <a class="btn btn-primary" href="https://github.com/sandbranch/xquest-sdl">View on GitHub</a>
     <a class="btn btn-ghost" href="https://github.com/sandbranch/xquest-sdl/releases">Downloads</a>
@@ -113,7 +107,7 @@
 <section style="text-align:center;">
   <img src="img/title_screen.png" alt="The original XQuest DOS title screen"
        style="width:100%;max-width:640px;image-rendering:pixelated;border-radius:10px;
-              border:1px solid var(--panel-border);box-shadow:0 0 40px rgba(255,95,209,.25);">
+              border:1px solid var(--panel-border);">
   <p class="stamp" style="margin-top:10px;">The actual 1994 title screen, pulled straight from the original xquest.gfx data.</p>
 </section>
 
@@ -123,19 +117,19 @@
     <figure style="margin:0;">
       <img src="img/gameplay_1.png" alt="The XQuest SDL2 port's main menu"
            style="width:100%;image-rendering:pixelated;border-radius:10px;
-                  border:1px solid var(--panel-border);box-shadow:0 0 30px rgba(95,225,255,.2);">
+                  border:1px solid var(--panel-border);">
       <figcaption class="stamp" style="margin-top:8px;">The main menu, rendered live by the SDL2 port.</figcaption>
     </figure>
     <figure style="margin:0;">
       <img src="img/gameplay_2.png" alt="XQuest SDL2 port gameplay, ship dodging crystals near an enemy"
            style="width:100%;image-rendering:pixelated;border-radius:10px;
-                  border:1px solid var(--panel-border);box-shadow:0 0 30px rgba(95,225,255,.2);">
+                  border:1px solid var(--panel-border);">
       <figcaption class="stamp" style="margin-top:8px;">Mid-level: crystals, an enemy closing in, and the original split-screen HUD.</figcaption>
     </figure>
     <figure style="margin:0;">
       <img src="img/gameplay_3.png" alt="XQuest SDL2 port gameplay, ship firing a missile through a crystal field"
            style="width:100%;image-rendering:pixelated;border-radius:10px;
-                  border:1px solid var(--panel-border);box-shadow:0 0 30px rgba(95,225,255,.2);">
+                  border:1px solid var(--panel-border);">
       <figcaption class="stamp" style="margin-top:8px;">Missiles away, weaving through the crystal field.</figcaption>
     </figure>
   </div>
@@ -167,7 +161,7 @@
     little ship dingus which shoots around a rather abstract landscape collecting
     little gem thingies, while avoiding mines. Boring, you say? Well, we kept the
     Super Kill-o-Zapper, and added LOTS of things to blow up. Happy?&rdquo;
-    <cite> -  the original XQuest manual, Mark Mackey, 1994</cite>
+    <cite>The original XQuest manual, Mark Mackey, 1994</cite>
   </blockquote>
 </section>
 
@@ -176,7 +170,7 @@
   <p>This isn't a remake, a reimagining, or "inspired by." It's a line-for-line
   faithful port: the same momentum-based flight physics, the same 50 hand-built
   levels, the same 18 enemy AIs, the same pixel-accurate bitmask collision that
-  the original DOS code used - running natively via SDL2 on Windows, macOS and
+  the original DOS code used, running natively via SDL2 on Windows, macOS and
   Linux instead of Mode X VGA and a DOS box.</p>
   <div class="card">
     <h2 style="margin-top:0;">Enemies (a sample), straight from the original sprite sheet</h2>
@@ -203,7 +197,7 @@
       </figure>
       <figure>
         <img src="img/sprite_repulsor.png" alt="Repulsor sprite">
-        <figcaption><b>Repulsor</b>pushes you away - 7500 pts, the highest in the game</figcaption>
+        <figcaption><b>Repulsor</b>pushes you away, 7500 pts, the highest in the game</figcaption>
       </figure>
     </div>
   </div>
@@ -222,7 +216,7 @@
 <section class="card">
   <h2>Play it</h2>
   <p>Grab a build from the <a href="https://github.com/sandbranch/xquest-sdl/releases">Releases</a>
-  page (Windows installer, macOS .dmg, Linux AppImage / .deb) - every build includes the full
+  page (Windows installer, macOS .dmg, Linux AppImage / .deb). Every build includes the full
   game, ready to play. Or build it yourself, on any of them:</p>
   <pre><code>git clone https://github.com/sandbranch/xquest-sdl.git
 cd xquest-sdl
@@ -241,9 +235,9 @@ cmake --build build
   <div class="wrap">
     XQuest is Copyright &copy; 1994-1996 Mark Mackey. This is an unofficial fan port.<br>
     Original game: <a href="http://www.swallowtail.org/xquest/">swallowtail.org/xquest</a>
-    &nbsp;·&nbsp;
+<br>
     Play in-browser: <a href="https://archive.org/details/msdos_XQuest_1994">Internet Archive</a>
-    &nbsp;·&nbsp;
+<br>
     Port code: <a href="https://github.com/sandbranch/xquest-sdl">github.com/sandbranch/xquest-sdl</a>
   </div>
 </footer>

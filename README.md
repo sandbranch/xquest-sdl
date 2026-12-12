@@ -337,3 +337,8 @@ ever run into him.
 See [LICENSE](LICENSE). Non-commercial, attribution required.
 Original game copyright Mark Mackey. Port code by contributors to this
 repository.
+
+The project website (`docs/`) uses the IBM VGA 8x16 font from VileR's
+[Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
+(CC BY-SA 4.0, `docs/fonts/LICENSE-Oldschool-PC-Fonts.txt`) and IBM Plex
+Sans (SIL Open Font License 1.1, `docs/fonts/OFL-IBM-Plex-Sans.txt`).
