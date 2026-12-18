@@ -50,6 +50,10 @@ differently now.
   round. `test_rules` pins the round, ranks, speeds and the pull.
 
 ### Fixed
+- Three compiler warnings (GCC 15, Debian build flags): the high-score
+  name copies use snprintf instead of strncpy plus a manual terminator,
+  and the countdown text buffer has room for any value. No change in
+  behaviour.
 - The gate, as `CheckWallCollisions` has it. The posts (the gate sprites)
   push the ship below them and destroy it on every difficulty, and so
   does the shut gate's bar at row 8; only a shield turns the ship back.

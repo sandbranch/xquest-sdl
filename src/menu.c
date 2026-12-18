@@ -192,11 +192,7 @@ static void get_player_name(const Assets *a, Renderer *r, Starfield *sf,
     }
 done:
     SDL_StopTextInput();
-    if (strlen(buf) == 0)
-        strncpy(out, "Anonymous", HI_NAME_MAX);
-    else
-        strncpy(out, buf, HI_NAME_MAX);
-    out[HI_NAME_MAX] = '\0';
+    snprintf(out, HI_NAME_MAX + 1, "%s", buf[0] ? buf : "Anonymous");
 }
 
 void run_halloffame(const Assets *a, Renderer *r,
@@ -461,8 +457,7 @@ after_box:;
         /* Get player name (renders table with cursor during typing) */
         char name[HI_NAME_MAX + 1];
         get_player_name(a, r, &sf, ht, diff, rank, title, color_cycle, name);
-        strncpy(ht->table[diff][rank].name, name, HI_NAME_MAX);
-        ht->table[diff][rank].name[HI_NAME_MAX] = '\0';
+        snprintf(ht->table[diff][rank].name, HI_NAME_MAX + 1, "%s", name);
         hi_save(ht, hi_path);
 
         /* Show final table for 4 seconds */

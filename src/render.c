@@ -453,7 +453,7 @@ void render_countdown(Renderer *r, const Assets *a, const GameState *g) {
     long secs = t / FRAME_RATE;
     long mins = secs / 60;
     secs %= 60;
-    char s[16];
+    char s[32];   /* room for any long, though the clock never gets near */
     if (mins > 0)      snprintf(s, sizeof(s), "%ld:%02ld:%02d", mins, secs, bits);
     else if (secs > 0) snprintf(s, sizeof(s), "%ld:%02d", secs, bits);
     else               snprintf(s, sizeof(s), "%02d", bits);
